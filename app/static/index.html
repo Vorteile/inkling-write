@@ -49,6 +49,7 @@
   .label { color: var(--mute); font-size: 14px; margin-right: 6px; }
   .lit { font-size: 17px; }
   .warn { display:inline-block; font-size: 13px; padding: 0 8px; border-radius: 10px; background:#fff1e5; color:#953800; margin-left: 6px; }
+  .okay { display:inline-block; font-size: 13px; padding: 0 8px; border-radius: 10px; background:#dafbe1; color:#1a7f37; margin-left: 6px; }
   button { font: inherit; font-size: 14px; border:1px solid var(--line); background:#f6f8fa; border-radius:6px; padding: 3px 10px; cursor:pointer; }
   button:hover { background:#eef1f4; }
   button.primary { background: var(--accent); border-color: var(--accent); color:#fff; }
@@ -235,16 +236,26 @@ async function twoLines() {
   if (out.intent_zh && !sent.trueIntent) sent.intent_zh = out.intent_zh;   // what the sentence means: the prompt for a later review
   if (!sent.original_en) sent.original_en = text;
   if (out.category === "会误解" || out.category === "看不懂") card.querySelector("#tl-cat").innerHTML = `<span class="warn">${out.category}</span>`;
+  // "没问题" is shown so a correct sentence is recognisable: the word-by-word literal line reads stiff even then.
+  // "不地道" stays hidden: the model gives it to many correct sentences too.
+  const fine = out.category === "没问题";
+  if (fine) card.querySelector("#tl-cat").innerHTML = `<span class="okay">读者能看懂，没问题</span>`;
   const total = performance.now() - t0;
-  setStatus(`两行对照：字面行 ${(first / 1000).toFixed(1)} s 开始出现，全部 ${(total / 1000).toFixed(1)} s。两行不一样的地方就是要改的地方。`);
+  setStatus(`两行对照：字面行 ${(first / 1000).toFixed(1)} s 开始出现，全部 ${(total / 1000).toFixed(1)} s。` +
+    (fine ? "字面行是逐词直译，语序生硬不算错。" : "两行意思不一样的地方就是要改的地方。"));
   const act = card.querySelector("#tl-act"); act.hidden = false;
   // graded help for "how do I fix it": 1 = where and why (no English words), 2 = minimal reference edit. Both are logged.
-  const fixP = api("/api/fix", { text, literal: out.literal_zh || "", intent: out.intent_zh || "" }).catch(e => ({ error: e.message }));
+  const askFix = intent => api("/api/fix", { text, literal: out.literal_zh || "", intent }).catch(e => ({ error: e.message }));
+  let fixP = askFix(out.intent_zh || "");   // prefetched; asked again if the learner corrects the intent
   const fixRow = document.createElement("div"); fixRow.className = "row";
-  fixRow.innerHTML = `<button data-f="1">哪里要改？</button> <span class="fix-out"></span>`;
   card.appendChild(fixRow);
-  const fixOut = fixRow.querySelector(".fix-out");
-  fixRow.querySelector("button").onclick = async ev => {
+  let fixOut;
+  const resetFix = () => {
+    fixRow.innerHTML = `<button data-f="1">哪里要改？</button> <span class="fix-out"></span>`;
+    fixOut = fixRow.querySelector(".fix-out");
+    fixRow.querySelector("button").onclick = onFix;
+  };
+  const onFix = async ev => {
     const b = ev.target, lvl = +b.dataset.f, r = await fixP;
     if (r.error) { fixOut.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
     sent.fix = Math.max(sent.fix || 0, lvl);
@@ -263,13 +274,17 @@ async function twoLines() {
       b.remove();
     }
   };
+  resetFix();
   const rec = { event: "twolines", text, out, first_ms: Math.round(first), total_ms: Math.round(total) };
   act.querySelector('[data-v="right"]').onclick = () => { log({ ...rec, verdict: "right" }); act.innerHTML = `<span class="label">记下了。还想改就直接改，再按 Ctrl+Enter 检验；这句可以了就按 Enter 放进文稿，接着写下一句。</span>`;
     setStatus("按 <kbd>Enter</kbd> 放进文稿，写下一句。"); ta.focus(); };
   act.querySelector('[data-v="wrong"]').onclick = () => {
     act.innerHTML = `<input class="free" placeholder="用中文说一句你真正想说的（回车）">`;
     const inp = act.querySelector("input"); inp.focus();
-    inp.onkeydown = e => { if (e.key === "Enter") { log({ ...rec, verdict: "wrong", true_intent_zh: inp.value }); if (inp.value.trim()) { sent.intent_zh = inp.value.trim(); sent.trueIntent = true; } act.innerHTML = `<span class="label">记下了。改完可以再按 Ctrl+Enter 检验。</span>`; ta.focus(); } };
+    inp.onkeydown = e => { if (e.key === "Enter") { log({ ...rec, verdict: "wrong", true_intent_zh: inp.value }); if (inp.value.trim()) { sent.intent_zh = inp.value.trim(); sent.trueIntent = true;
+        fixP = askFix(sent.intent_zh);   // "where to change" must follow the real intent, not the wrong guess
+        if (fixOut.innerHTML) markIssues([]);   // drop help already shown for the wrong guess
+        resetFix(); } act.innerHTML = `<span class="label">记下了。改完可以再按 Ctrl+Enter 检验。</span>`; ta.focus(); } };
   };
 }
 
