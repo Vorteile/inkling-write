@@ -1,0 +1,26 @@
+{
+  "_note": "问题类别表。先人工定，按日志调整。name 是日志和界面里用的名字，desc 给模型看。",
+  "categories": [
+    {"name": "拼写", "desc": "spelling mistake, including a typo that happens to be another real word (there/their, to/too, te/to)"},
+    {"name": "冠词", "desc": "a / an / the missing, extra or wrong"},
+    {"name": "单复数", "desc": "singular vs plural noun, incl. generic reference to a group"},
+    {"name": "可数性", "desc": "countable vs uncountable noun usage (much/many, a + uncountable)"},
+    {"name": "介词", "desc": "wrong, missing or extra preposition"},
+    {"name": "时态", "desc": "verb tense or aspect"},
+    {"name": "主谓一致", "desc": "subject-verb agreement"},
+    {"name": "动词形式", "desc": "to-infinitive / bare infinitive / -ing / participle form, modal + verb form"},
+    {"name": "被动语态", "desc": "passive voice formed or used wrongly"},
+    {"name": "词性", "desc": "wrong part of speech (adjective vs adverb, noun vs verb ...)"},
+    {"name": "搭配", "desc": "words that do not go together (verb-noun, adjective-noun collocation)"},
+    {"name": "词义偏差", "desc": "word means something different from what was meant, or has an unwanted connotation"},
+    {"name": "语域", "desc": "too informal / too formal / spoken style in academic writing"},
+    {"name": "句子结构", "desc": "fragment, missing subject or verb, broken or run-on structure"},
+    {"name": "从句", "desc": "relative or subordinate clause built wrongly"},
+    {"name": "逻辑连接", "desc": "connector expresses the wrong logical relation, or a needed connector is missing"},
+    {"name": "指代", "desc": "unclear or wrong pronoun / reference"},
+    {"name": "语序", "desc": "word order"},
+    {"name": "冗余", "desc": "redundant or repeated words"},
+    {"name": "标点大小写", "desc": "punctuation or capitalisation"},
+    {"name": "其他", "desc": "none of the above"}
+  ]
+}

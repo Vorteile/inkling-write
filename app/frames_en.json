@@ -1,0 +1,576 @@
+{
+ "_note": "English sentence frames for starting point B. Each slot: role = which part of the meaning goes there, form = grammatical form the learner must write. Slots are numbered in the order they appear in the frame. Hand-written, to be reviewed; academic / technical register.",
+ "frames": [
+  {
+   "id": "cause_because",
+   "relation": "因果",
+   "use": "先说结果，再说原因",
+   "frame": "___(1)___ because ___(2)___.",
+   "slots": [
+    {
+     "role": "结果",
+     "form": "完整从句（主语+谓语）"
+    },
+    {
+     "role": "原因",
+     "form": "完整从句（主语+谓语）"
+    }
+   ],
+   "cue": "因为（结果在前）"
+  },
+  {
+   "id": "cause_so",
+   "relation": "因果",
+   "use": "先说原因，再说结果",
+   "frame": "___(1)___, so ___(2)___.",
+   "slots": [
+    {
+     "role": "原因",
+     "form": "完整从句"
+    },
+    {
+     "role": "结果",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "因为…所以 / …，所以…"
+  },
+  {
+   "id": "cause_due_to",
+   "relation": "因果",
+   "use": "原因是一个名词性的事物或现象",
+   "frame": "Due to ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "原因",
+     "form": "名词短语（如 the high temperature）"
+    },
+    {
+     "role": "结果",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "由于 + 名词性原因"
+  },
+  {
+   "id": "cause_leads_to",
+   "relation": "因果",
+   "use": "A 导致 B，A 和 B 都是事物或现象",
+   "frame": "___(1)___ leads to ___(2)___.",
+   "slots": [
+    {
+     "role": "原因",
+     "form": "名词短语或动名词短语"
+    },
+    {
+     "role": "结果",
+     "form": "名词短语"
+    }
+   ],
+   "cue": "导致 / 引起 / 造成"
+  },
+  {
+   "id": "notbut_because",
+   "relation": "否定+转折（原因）",
+   "use": "不是因为 A，而是因为 B",
+   "frame": "___(1)___ not because ___(2)___, but because ___(3)___.",
+   "slots": [
+    {
+     "role": "结果（主句，含谓语，例如 The yield was low）",
+     "form": "完整从句"
+    },
+    {
+     "role": "被否定的原因",
+     "form": "完整从句"
+    },
+    {
+     "role": "真正的原因",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "不是因为…而是因为…"
+  },
+  {
+   "id": "notbut_due",
+   "relation": "否定+转折（原因）",
+   "use": "不是由于 A，而是由于 B（A、B 是事物）",
+   "frame": "___(1)___ is due not to ___(2)___ but to ___(3)___.",
+   "slots": [
+    {
+     "role": "结果",
+     "form": "名词短语（如 The low yield）"
+    },
+    {
+     "role": "被否定的原因",
+     "form": "名词短语"
+    },
+    {
+     "role": "真正的原因",
+     "form": "名词短语"
+    }
+   ],
+   "cue": "不是由于…而是由于…"
+  },
+  {
+   "id": "notbut_general",
+   "relation": "否定+转折",
+   "use": "不是 A，而是 B（非原因）",
+   "frame": "___(1)___ is not ___(2)___ but ___(3)___.",
+   "slots": [
+    {
+     "role": "说的对象",
+     "form": "名词短语"
+    },
+    {
+     "role": "被否定的说法",
+     "form": "名词短语或形容词"
+    },
+    {
+     "role": "正确的说法",
+     "form": "与(2)同类的名词短语或形容词"
+    }
+   ],
+   "cue": "不是…而是…（不讲原因）"
+  },
+  {
+   "id": "concession_although",
+   "relation": "让步",
+   "use": "虽然 A，但是 B",
+   "frame": "Although ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "让步的事实",
+     "form": "完整从句"
+    },
+    {
+     "role": "主要观点",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "虽然…但是…"
+  },
+  {
+   "id": "concession_however",
+   "relation": "让步",
+   "use": "A；然而 B（两句分量相当）",
+   "frame": "___(1)___; however, ___(2)___.",
+   "slots": [
+    {
+     "role": "前一个事实",
+     "form": "完整从句"
+    },
+    {
+     "role": "转折后的事实",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "…；然而…"
+  },
+  {
+   "id": "concession_despite",
+   "relation": "让步",
+   "use": "尽管有 A（名词性），B",
+   "frame": "Despite ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "让步的事实",
+     "form": "名词短语或动名词短语"
+    },
+    {
+     "role": "主要观点",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "尽管有…"
+  },
+  {
+   "id": "contrast_while",
+   "relation": "对比",
+   "use": "A 是这样，而 B 是那样",
+   "frame": "While ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "一方的情况",
+     "form": "完整从句"
+    },
+    {
+     "role": "另一方的情况",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "…，而…（两方各说一句）"
+  },
+  {
+   "id": "contrast_unlike",
+   "relation": "对比",
+   "use": "与 A 不同，B……",
+   "frame": "Unlike ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "对比的对象",
+     "form": "名词短语"
+    },
+    {
+     "role": "主体及其特点",
+     "form": "完整从句，主语与(1)同类"
+    }
+   ],
+   "cue": "与…不同"
+  },
+  {
+   "id": "contrast_compared",
+   "relation": "对比",
+   "use": "与 A 相比，B 更……",
+   "frame": "Compared with ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "比较基准",
+     "form": "名词短语"
+    },
+    {
+     "role": "主体及比较结果",
+     "form": "完整从句，常用比较级"
+    }
+   ],
+   "cue": "与…相比 / 比起…"
+  },
+  {
+   "id": "condition_if",
+   "relation": "条件",
+   "use": "如果 A，就 B",
+   "frame": "If ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "条件",
+     "form": "完整从句（一般现在时）"
+    },
+    {
+     "role": "结果",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "如果…就…"
+  },
+  {
+   "id": "condition_only_if",
+   "relation": "条件（唯一）",
+   "use": "只有 A，才 B",
+   "frame": "___(1)___ only if ___(2)___.",
+   "slots": [
+    {
+     "role": "结果",
+     "form": "完整从句"
+    },
+    {
+     "role": "唯一条件",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "只有…才…"
+  },
+  {
+   "id": "condition_unless",
+   "relation": "条件（否定）",
+   "use": "除非 A，否则 B / 不 A 就不 B",
+   "frame": "___(1)___ unless ___(2)___.",
+   "slots": [
+    {
+     "role": "结果（通常是否定或不希望的情况）",
+     "form": "完整从句"
+    },
+    {
+     "role": "条件",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "除非…否则… / 不…就不…"
+  },
+  {
+   "id": "purpose_in_order",
+   "relation": "目的",
+   "use": "做 A 是为了 B",
+   "frame": "___(1)___ in order to ___(2)___.",
+   "slots": [
+    {
+     "role": "做的事",
+     "form": "完整从句"
+    },
+    {
+     "role": "目的",
+     "form": "动词原形短语"
+    }
+   ],
+   "cue": "…是为了…"
+  },
+  {
+   "id": "purpose_to_front",
+   "relation": "目的",
+   "use": "为了 B，要做 A（目的在前）",
+   "frame": "To ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "目的",
+     "form": "动词原形短语"
+    },
+    {
+     "role": "做的事",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "为了…，…"
+  },
+  {
+   "id": "function_thereby",
+   "relation": "作用+结果",
+   "use": "A 的作用是 B，从而 C",
+   "frame": "The role of ___(1)___ is to ___(2)___, thereby ___(3)___.",
+   "slots": [
+    {
+     "role": "起作用的事物",
+     "form": "名词短语"
+    },
+    {
+     "role": "直接作用",
+     "form": "动词原形短语"
+    },
+    {
+     "role": "进一步的结果",
+     "form": "动名词短语（-ing）"
+    }
+   ],
+   "cue": "…的作用是…，从而…"
+  },
+  {
+   "id": "means_by",
+   "relation": "手段",
+   "use": "通过 A，实现 B",
+   "frame": "By ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "手段",
+     "form": "动名词短语（-ing）"
+    },
+    {
+     "role": "达到的效果",
+     "form": "完整从句，主语是做这件事的人或事物"
+    }
+   ],
+   "cue": "通过…，（可以）…"
+  },
+  {
+   "id": "result_which",
+   "relation": "结果（补充）",
+   "use": "A，这使得 B",
+   "frame": "___(1)___, which ___(2)___.",
+   "slots": [
+    {
+     "role": "事实",
+     "form": "完整从句"
+    },
+    {
+     "role": "这个事实带来的结果",
+     "form": "谓语部分（动词+宾语，如 increases the cost）"
+    }
+   ],
+   "cue": "…，这使得 / 这导致…"
+  },
+  {
+   "id": "definition_is",
+   "relation": "定义",
+   "use": "A 是 B（下定义）",
+   "frame": "___(1)___ is a ___(3)___ that ___(2)___.",
+   "slots": [
+    {
+     "role": "被定义的概念",
+     "form": "名词短语"
+    },
+    {
+     "role": "区别特征（中文里“的过程 / 方法”前面那一段）",
+     "form": "定语从句的谓语部分（动词开头，如 separates ...）"
+    },
+    {
+     "role": "所属的大类（过程、方法、物质……）",
+     "form": "一个名词（如 process）"
+    }
+   ],
+   "cue": "…是…的过程 / …是一种…"
+  },
+  {
+   "id": "definition_refers",
+   "relation": "定义",
+   "use": "A 指的是 B",
+   "frame": "___(1)___ refers to ___(2)___.",
+   "slots": [
+    {
+     "role": "概念",
+     "form": "名词短语"
+    },
+    {
+     "role": "含义",
+     "form": "名词短语，可带定语从句"
+    }
+   ],
+   "cue": "…指的是…"
+  },
+  {
+   "id": "addition_not_only",
+   "relation": "递进",
+   "use": "A 不仅 B，而且 C",
+   "frame": "___(1)___ not only ___(2)___ but also ___(3)___.",
+   "slots": [
+    {
+     "role": "主语",
+     "form": "名词短语"
+    },
+    {
+     "role": "第一点",
+     "form": "谓语部分"
+    },
+    {
+     "role": "更进一步的第二点",
+     "form": "谓语部分，形式与(2)平行"
+    }
+   ],
+   "cue": "不仅…而且…"
+  },
+  {
+   "id": "addition_moreover",
+   "relation": "递进",
+   "use": "A，而且 B（两句）",
+   "frame": "___(1)___; moreover, ___(2)___.",
+   "slots": [
+    {
+     "role": "第一点",
+     "form": "完整从句"
+    },
+    {
+     "role": "更进一步的一点",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "…，而且 / 此外…（两句）"
+  },
+  {
+   "id": "proportion_the_more",
+   "relation": "比例变化",
+   "use": "A 越……，B 越……",
+   "frame": "The ___(1)___, the ___(2)___.",
+   "slots": [
+    {
+     "role": "变化的条件",
+     "form": "比较级 + 主语 + 谓语（如 higher the temperature is）"
+    },
+    {
+     "role": "随之的变化",
+     "form": "比较级 + 主语 + 谓语"
+    }
+   ],
+   "cue": "越…越…"
+  },
+  {
+   "id": "proportion_with",
+   "relation": "比例变化",
+   "use": "B 随 A 增加/减少",
+   "frame": "___(1)___ ___(2)___ with ___(3)___.",
+   "slots": [
+    {
+     "role": "变化的量",
+     "form": "名词短语"
+    },
+    {
+     "role": "变化方向",
+     "form": "动词（increases / decreases）"
+    },
+    {
+     "role": "影响因素（常加 increasing）",
+     "form": "名词短语"
+    }
+   ],
+   "cue": "随着…增加 / 减少"
+  },
+  {
+   "id": "sequence_after",
+   "relation": "时间先后",
+   "use": "A 之后，B",
+   "frame": "After ___(1)___, ___(2)___.",
+   "slots": [
+    {
+     "role": "先发生的事",
+     "form": "完整从句或动名词短语"
+    },
+    {
+     "role": "后发生的事",
+     "form": "完整从句"
+    }
+   ],
+   "cue": "…之后 / …后，…"
+  },
+  {
+   "id": "sequence_first_then",
+   "relation": "时间先后",
+   "use": "先 A，再 B（工艺步骤）",
+   "frame": "___(1)___ is first ___(2)___ and then ___(3)___.",
+   "slots": [
+    {
+     "role": "被处理的物料",
+     "form": "名词短语"
+    },
+    {
+     "role": "第一步",
+     "form": "过去分词短语（如 preheated to 80 °C）"
+    },
+    {
+     "role": "第二步",
+     "form": "过去分词短语"
+    }
+   ],
+   "cue": "先…，然后…（两个步骤）"
+  },
+  {
+   "id": "compare_than",
+   "relation": "比较（数量）",
+   "cue": "A 比 B 高/大/多（多少）",
+   "use": "A 的某个量比 B 的大或小",
+   "frame": "___(1)___ is ___(2)___ than that of ___(3)___.",
+   "slots": [
+    {
+     "role": "A 的那个量",
+     "form": "名词短语（如 The boiling point of A）"
+    },
+    {
+     "role": "差多少 + 比较级",
+     "form": "数量 + 比较级（如 20 °C higher）"
+    },
+    {
+     "role": "B",
+     "form": "名词短语"
+    }
+   ]
+  },
+  {
+   "id": "scope_only",
+   "relation": "适用范围",
+   "cue": "只适用于…；对…不适用 / 误差大",
+   "use": "某方法或公式只在某范围内成立",
+   "frame": "___(1)___ applies only to ___(2)___; for ___(3)___, ___(4)___.",
+   "slots": [
+    {
+     "role": "方法、公式或规律",
+     "form": "名词短语"
+    },
+    {
+     "role": "适用的范围",
+     "form": "名词短语"
+    },
+    {
+     "role": "范围以外的情况",
+     "form": "名词短语"
+    },
+    {
+     "role": "在那里会怎样",
+     "form": "完整从句"
+    }
+   ]
+  }
+ ]
+}

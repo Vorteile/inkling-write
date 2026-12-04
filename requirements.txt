@@ -1,0 +1,6 @@
+# PyTorch is installed separately by 安装.bat (CUDA 12.8 build if an NVIDIA GPU is found, otherwise the CPU build):
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+transformers==5.25.1
+pyspellchecker==0.9.1
+wordfreq==3.1.1
+fsrs==6.3.4

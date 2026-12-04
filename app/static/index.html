@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Inkling · 点拨</title>
+<style>
+  :root { --ink:#1f2328; --mute:#6e7781; --line:#d0d7de; --bg:#fafaf7; --spell:#d1242f; --ged:#bf8700; --ok:#1a7f37; --accent:#0969da; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.6 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 20px 80px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin:0; font-weight:600; }
+  header button { font-size: 13px; }
+  #doc { min-height: 2em; margin-bottom: 14px; }
+  #doc .s { display:inline; padding: 1px 2px; border-radius: 3px; cursor:pointer; }
+  #doc .s:hover { background:#eef1f4; }
+  #doc .empty { color: var(--mute); font-size: 14px; }
+  .editor { position:relative; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #0969da22; }
+  .editor textarea, .editor .mirror { font: 18px/1.7 Georgia, "Times New Roman", "Microsoft YaHei", serif; padding: 12px 14px; margin:0;
+     width:100%; border:0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; letter-spacing: normal; }
+  .editor .mirror { position:absolute; inset:0; color: transparent; pointer-events:none; }
+  .editor textarea { position:relative; background: transparent; resize:none; outline:none; display:block; overflow:hidden; color: var(--ink); }
+  .mirror .f { border-bottom: 2px solid; }
+  .mirror .f.spell { border-color: var(--spell); }
+  .mirror .f.ged { border-color: var(--ged); border-bottom-style: dashed; }
+  .mirror .f.fix { border-color: var(--accent); border-bottom-style: dotted; border-bottom-width: 3px; }
+  b.new { color: var(--ok); }
+  .tag { display:inline-block; font-size: 12px; padding: 0 6px; margin-right: 6px; border-radius: 8px; background:#eef1f4; color:#57606a; }
+  #doc .f { border-bottom: 2px solid; cursor: help; }
+  #doc .f.spell { border-color: var(--spell); }
+  #doc .f.ged { border-color: var(--ged); border-bottom-style: dashed; }
+  #title { font: 600 18px system-ui, "Microsoft YaHei", sans-serif; border: 0; border-bottom: 1px solid transparent; background: transparent; width: 100%; padding: 2px 0; margin-bottom: 10px; outline: none; color: var(--ink); }
+  #title:focus { border-bottom-color: var(--line); }
+  #banner .note { display:block; color:#57606a; font-size:12px; margin-bottom:10px; }
+  #banner .err { display:block; background:#ffebe9; border:1px solid #ff8182; border-radius:6px; padding:6px 10px; margin-bottom:10px; }
+  .docrow { display:flex; justify-content:space-between; align-items:center; padding: 6px 0; border-bottom: 1px solid #eef1f4; gap: 10px; }
+  .docrow .t { cursor:pointer; flex:1; }
+  .docrow .t:hover { color: var(--accent); }
+  .docrow .m { color: var(--mute); font-size: 13px; white-space: nowrap; }
+  .docrow.cur .t { font-weight: 600; }
+  #doc .para { color: #d0d7de; cursor: pointer; font-size: 13px; }
+  #doc .zh { border-bottom: 2px dashed #8c959f; color: #57606a; }
+  .status { font-size: 13px; color: var(--mute); min-height: 1.6em; margin: 6px 2px; }
+  .status kbd, .keys kbd { font: 12px ui-monospace, monospace; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; background:#fff; color:var(--ink); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding: 12px 14px; margin-top: 10px; }
+  .card h3 { margin:0 0 6px; font-size: 13px; color: var(--mute); font-weight: 600; }
+  .row { margin: 4px 0; }
+  .label { color: var(--mute); font-size: 14px; margin-right: 6px; }
+  .lit { font-size: 17px; }
+  .warn { display:inline-block; font-size: 13px; padding: 0 8px; border-radius: 10px; background:#fff1e5; color:#953800; margin-left: 6px; }
+  button { font: inherit; font-size: 14px; border:1px solid var(--line); background:#f6f8fa; border-radius:6px; padding: 3px 10px; cursor:pointer; }
+  button:hover { background:#eef1f4; }
+  button.primary { background: var(--accent); border-color: var(--accent); color:#fff; }
+  .cands button { margin-right: 6px; }
+  input.free { font: inherit; width: 100%; padding: 4px 8px; border:1px solid var(--line); border-radius:6px; margin-top: 6px; }
+  /* skeleton */
+  .skel-zh { color: var(--mute); font-size: 14px; margin-bottom: 6px; }
+  .skel-line { font: 18px/2.4 Georgia, "Times New Roman", serif; }
+  .skel-line input { font: 17px Georgia, "Times New Roman", serif; border:0; border-bottom: 2px solid var(--accent); background:#f3f8ff; padding: 1px 6px; margin: 0 2px; min-width: 8ch; outline:none; border-radius: 3px 3px 0 0; }
+  .skel-line input:focus { background:#e3efff; }
+  .skel-line input::placeholder { font: 14px system-ui, "Microsoft YaHei", sans-serif; color:#57606a; }
+  .slot-info { font-size: 14px; color: var(--mute); margin-top: 4px; min-height: 1.5em; }
+  .slot-info b { color: var(--ink); font-weight: 600; }
+  .help2 { color: var(--ok); }
+  .q { margin: 8px 0; }
+  .q .opts button { font-size: 13px; margin: 3px 4px 0 0; padding: 1px 8px; }
+  #warm .card { border-color: #d4a72c; background: #fffdf3; margin: 0 0 16px; }
+  #warm .zhq { font-size: 17px; margin: 4px 0 8px; }
+  #warm input.ans { font: 18px Georgia, "Times New Roman", serif; width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .keys { font-size: 12px; color: var(--mute); margin-top: 26px; line-height: 2; }
+  .err { color: var(--spell); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Inkling · 点拨</h1>
+    <span><button id="new">新建</button> <button id="list">文章</button> <button id="export">导出 md</button> <button id="copy">复制全文</button></span>
+  </header>
+  <div id="banner"></div>
+  <input id="title" placeholder="未命名文章（可以写个标题）" autocomplete="off">
+
+  <div id="warm"></div>
+  <div id="doc"><span class="empty">写好的句子会排在这里（点一句可以拿回来改）。</span></div>
+
+  <div id="edit-wrap">
+    <div class="editor" id="editor">
+      <div class="mirror" id="mirror"></div>
+      <textarea id="ta" rows="1" spellcheck="false" placeholder="写一句英语；不会写就直接打中文，或在英语里用 [中文] 占位；不知道写什么就输入题目加问号。"></textarea>
+    </div>
+  </div>
+  <div id="skel" hidden></div>
+  <div class="status" id="status"></div>
+  <div id="panel"></div>
+
+  <div class="keys">
+    <kbd>Enter</kbd> 这句写完，放进上面
+    <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 两行对照
+    <kbd>Tab</kbd> 中文 → 骨架；题目? → 先问几个问题
+    骨架里：<kbd>Tab</kbd> 下一个空，<kbd>Ctrl</kbd>+<kbd>H</kbd> 这个空的提示（再按一次看整句），<kbd>Enter</kbd> 填完，<kbd>Esc</kbd> 回到中文
+    点下划线看提示。红实线：拼写；黄虚线：可能有问题（不一定错）。
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const ta = $("#ta"), mirror = $("#mirror"), statusEl = $("#status"), panel = $("#panel"), skelEl = $("#skel");
+const CJK = /[一-鿿]/;
+let doc = [];            // committed sentences
+let editIndex = null;    // index in doc being re-edited
+let curFlags = [], flagsFor = "";
+let sent = newSentState();
+
+function newSentState() { return { start: "C", hints: 0, twolines: 0, skeleton: null }; }
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+function log(ev) { api("/api/log", ev).catch(() => {}); }
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function setStatus(html) { statusEl.innerHTML = html; }
+
+/* ---------- editor, flags ---------- */
+function autosize() { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+function renderMirror() {
+  const t = ta.value;
+  if (flagsFor !== t) { mirror.textContent = t + "​"; return; }
+  let h = "", p = 0;
+  for (const f of curFlags) { h += esc(t.slice(p, f.start)) + `<span class="f ${f.kind}">${esc(t.slice(f.start, f.end))}</span>`; p = f.end; }
+  mirror.innerHTML = h + esc(t.slice(p)) + "​";
+}
+let timer = null, flagSeq = 0;
+/* a finished sentence (". " followed by the start of the next one) moves to the document by itself */
+const SENT_END = /^(.*?[a-z0-9)\]"'’一-鿿][.!?]["'’)]?)\s+(?=["'(\[]?[A-Z一-鿿])/;
+const ABBR = /\b(e\.g|i\.e|etc|Fig|Eq|Tab|vs|approx|Dr|Mr|Mrs|Ms|No|ca)\.$/i;
+function autoSplit() {
+  let moved = false;
+  for (;;) {
+    const m = ta.value.match(SENT_END);
+    if (!m || ABBR.test(m[1])) break;
+    const rest = ta.value.slice(m[0].length);
+    commitText(m[1].trim());
+    ta.value = rest; moved = true;
+  }
+  if (moved) { ta.setSelectionRange(ta.value.length, ta.value.length); setStatus("上一句已放进文稿（点它可以拿回来改）。"); }
+}
+ta.addEventListener("input", () => {
+  autoSplit();
+  autosize(); curFlags = []; flagsFor = ""; renderMirror();
+  clearTimeout(timer);
+  timer = setTimeout(checkNow, 500);
+  hintStatus();
+});
+function hintStatus() {
+  const t = ta.value.trim();
+  if (!t) setStatus("");
+  else if (/[?？]$/.test(t) && CJK.test(t) || t === "?" || t === "？") setStatus("按 <kbd>Tab</kbd>：先回答几个小问题，找到想说的意思。");
+  else if (CJK.test(t)) setStatus("有中文：按 <kbd>Tab</kbd> 出英语骨架，你来填空。");
+}
+async function checkNow() {
+  const t = ta.value;
+  if (!t.trim() || CJK.test(t)) return;
+  const seq = ++flagSeq;
+  try {
+    const r = await api("/api/flags", { text: t });
+    if (seq !== flagSeq || ta.value !== t) return;
+    curFlags = r.flags; flagsFor = t; renderMirror();
+    setStatus(curFlags.length ? `${curFlags.length} 处值得看一眼（点下划线）。<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 看母语者会怎么读。` : "没有亮灯。<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 看母语者会怎么读。");
+  } catch (e) { setStatus(`<span class="err">亮灯失败：${esc(e.message)}</span>`); }
+}
+ta.addEventListener("click", () => {
+  if (flagsFor !== ta.value) return;
+  const pos = ta.selectionStart;
+  const f = curFlags.find(f => f.kind !== "fix" && f.start <= pos && pos <= f.end);
+  if (f) showHint(f);
+});
+
+async function showHint(f, ctx) {
+  // ctx: where the sentence lives. Default: the editor. For the document: {text, apply(newText), recheck()}
+  ctx = ctx || { text: ta.value, apply: t => { ta.value = t; ta.focus(); ta.dispatchEvent(new Event("input")); }, recheck: () => { ta.focus(); checkNow(); } };
+  sent.hints++;
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<h3>${f.kind === "spell" ? "拼写" : "这个词可能有问题（不一定错）"}：${esc(f.word)}</h3><div class="row cands">…</div>
+    <div class="row"><button data-act="ok">这是对的，以后别标</button></div>`;
+  panel.replaceChildren(card);
+  const cands = card.querySelector(".cands");
+  let list = f.kind === "spell" ? f.suggestions : null;
+  if (!list) { try { list = (await api("/api/hint", { text: ctx.text, start: f.start, end: f.end })).candidates; } catch (e) { list = []; } }
+  cands.innerHTML = list.length ? `<span class="label">可以考虑：</span>` + list.map(c => `<button>${esc(c)}</button>`).join("")
+                                : `<span class="label">没有现成的替换提示。可能要换说法，或者删掉，或者它本来就是对的。按 Ctrl+Enter 看母语者会怎么读。</span>`;
+  cands.querySelectorAll("button").forEach(b => b.onclick = () => {
+    log({ event: "hint_used", word: f.word, kind: f.kind, category: f.category, replacement: b.textContent });
+    panel.replaceChildren(); ctx.apply(ctx.text.slice(0, f.start) + b.textContent + ctx.text.slice(f.end));
+  });
+  card.querySelector('[data-act="ok"]').onclick = async () => {
+    await api("/api/exempt", { word: f.word }); log({ event: "exempt", word: f.word, kind: f.kind });
+    panel.replaceChildren(); ctx.recheck();
+  };
+  log({ event: "hint_open", word: f.word, kind: f.kind, category: f.category, text: ctx.text, candidates: list });
+}
+
+/* ---------- two lines ---------- */
+function partial(buf, key) {
+  const m = buf.match(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`));
+  if (!m) return "";
+  let s = m[1].replace(/\\$/, "");
+  try { return JSON.parse(`"${s}"`); } catch { return s; }
+}
+async function twoLines() {
+  const text = ta.value.trim();
+  if (!text || CJK.test(text)) { setStatus("两行对照需要一句英语。有中文的话先按 Tab 出骨架。"); return; }
+  sent.twolines++;
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<div class="row"><span class="label">母语者会读成</span><span class="lit" id="tl-lit">…</span></div>
+    <div class="row"><span class="label">你大概想说</span><span id="tl-int"></span><span id="tl-cat"></span></div>
+    <div class="row" id="tl-act" hidden><button data-v="right">猜对了</button> <button data-v="wrong">猜错了</button></div>`;
+  panel.replaceChildren(card);
+  const t0 = performance.now(); let first = null, buf = "";
+  try {
+    const r = await fetch("/api/twolines", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lit = partial(buf, "literal_zh"), it = partial(buf, "intent_zh");
+      if (lit && first === null) first = performance.now() - t0;
+      card.querySelector("#tl-lit").textContent = lit || "…";
+      card.querySelector("#tl-int").textContent = it;
+    }
+  } catch (e) { card.querySelector("#tl-lit").innerHTML = `<span class="err">失败：${esc(e.message)}</span>`; return; }
+  let out = {}; try { out = JSON.parse(buf); } catch {}
+  if (out.intent_zh && !sent.trueIntent) sent.intent_zh = out.intent_zh;   // what the sentence means: the prompt for a later review
+  if (!sent.original_en) sent.original_en = text;
+  if (out.category === "会误解" || out.category === "看不懂") card.querySelector("#tl-cat").innerHTML = `<span class="warn">${out.category}</span>`;
+  const total = performance.now() - t0;
+  setStatus(`两行对照：字面行 ${(first / 1000).toFixed(1)} s 开始出现，全部 ${(total / 1000).toFixed(1)} s。两行不一样的地方就是要改的地方。`);
+  const act = card.querySelector("#tl-act"); act.hidden = false;
+  // graded help for "how do I fix it": 1 = where and why (no English words), 2 = minimal reference edit. Both are logged.
+  const fixP = api("/api/fix", { text, literal: out.literal_zh || "", intent: out.intent_zh || "" }).catch(e => ({ error: e.message }));
+  const fixRow = document.createElement("div"); fixRow.className = "row";
+  fixRow.innerHTML = `<button data-f="1">哪里要改？</button> <span class="fix-out"></span>`;
+  card.appendChild(fixRow);
+  const fixOut = fixRow.querySelector(".fix-out");
+  fixRow.querySelector("button").onclick = async ev => {
+    const b = ev.target, lvl = +b.dataset.f, r = await fixP;
+    if (r.error) { fixOut.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+    sent.fix = Math.max(sent.fix || 0, lvl);
+    sent.categories = [...new Set([...(sent.categories || []), ...r.issues.map(i => i.category).filter(Boolean)])];
+    if (!sent.original_en) sent.original_en = text;
+    log({ event: "fix_help", level: lvl, text, issues: r.issues, minimal_en: lvl === 2 ? r.minimal_en : undefined });
+    if (lvl === 1) {
+      fixOut.innerHTML = r.issues.length
+        ? r.issues.map(it => `<div class="row"><span class="tag">${esc(it.category || "其他")}</span>“<b>${esc(text.slice(it.start, it.end))}</b>”　${esc(it.why_zh)}</div>`).join("") +
+          `<div class="row"><span class="label">自己改改看，改完再按 Ctrl+Enter 检验。</span></div>`
+        : `<span class="label">没找到需要改的地方。</span>`;
+      if (r.issues.length) { b.textContent = "还是不会改，看参考说法"; b.dataset.f = "2"; } else b.remove();
+      markIssues(r.issues);
+    } else {
+      fixOut.innerHTML += `<div class="row"><span class="label">参考说法（只改了必要的地方）：</span>${diffHtml(text, r.minimal_en)}</div>`;
+      b.remove();
+    }
+  };
+  const rec = { event: "twolines", text, out, first_ms: Math.round(first), total_ms: Math.round(total) };
+  act.querySelector('[data-v="right"]').onclick = () => { log({ ...rec, verdict: "right" }); act.innerHTML = `<span class="label">记下了。还想改就直接改，再按 Ctrl+Enter 检验；这句可以了就按 Enter 放进文稿，接着写下一句。</span>`;
+    setStatus("按 <kbd>Enter</kbd> 放进文稿，写下一句。"); ta.focus(); };
+  act.querySelector('[data-v="wrong"]').onclick = () => {
+    act.innerHTML = `<input class="free" placeholder="用中文说一句你真正想说的（回车）">`;
+    const inp = act.querySelector("input"); inp.focus();
+    inp.onkeydown = e => { if (e.key === "Enter") { log({ ...rec, verdict: "wrong", true_intent_zh: inp.value }); if (inp.value.trim()) { sent.intent_zh = inp.value.trim(); sent.trueIntent = true; } act.innerHTML = `<span class="label">记下了。改完可以再按 Ctrl+Enter 检验。</span>`; ta.focus(); } };
+  };
+}
+
+function markIssues(issues) {   // show the problem spans in the editor (blue), next to the flags
+  if (flagsFor !== ta.value) { curFlags = []; flagsFor = ta.value; }
+  const extra = issues.map(it => ({ kind: "fix", start: it.start, end: it.end, word: ta.value.slice(it.start, it.end) }));
+  const all = [...curFlags.filter(f => f.kind !== "fix"), ...extra].sort((a, b) => a.start - b.start);
+  curFlags = all.filter((f, i) => i === 0 || f.start >= all[i - 1].end);   // drop overlaps
+  renderMirror();
+}
+function diffHtml(a, b) {       // word-level diff: words of b that are new are highlighted
+  const A = a.split(/\s+/), B = b.split(/\s+/), n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, out = [];
+  while (j < m) {
+    if (i < n && A[i] === B[j]) { out.push(esc(B[j])); i++; j++; }
+    else if (i < n && L[i + 1][j] >= L[i][j + 1]) i++;
+    else { out.push(`<b class="new">${esc(B[j])}</b>`); j++; }
+  }
+  return out.join(" ");
+}
+
+/* ---------- skeleton (starting point B) ---------- */
+let sk = null;   // {input, data, fill(Promise), help: [], inputs: []}
+async function startSkeleton(text) {
+  setStatus("正在找合适的骨架…");
+  const t0 = performance.now();
+  let data;
+  try { data = await api("/api/skeleton", { text }); } catch (e) { setStatus(`<span class="err">骨架失败：${esc(e.message)}</span>`); return; }
+  sent.start = sent.start === "A" ? "A" : "B";
+  sk = { input: text, data, help: data.slots.map(() => 0), fill: api("/api/fill", { text, skel: data }).catch(() => null) };
+  const parts = data.frame.split(/___\((\d+)\)___/);
+  let html = "";
+  parts.forEach((p, i) => {
+    if (i % 2 === 0) html += esc(p);
+    else { const k = +p - 1, s = data.slots[k] || { role: "", zh: "" };
+      const ph = `(${p}) ${s.role ? s.role.replace(/（.*?）/g, "") + "：" : ""}${s.zh}`;
+      html += `<input data-k="${k}" placeholder="${esc(ph)}" size="${Math.max(10, ph.length * 2)}">`; }
+  });
+  skelEl.innerHTML = `<div class="card"><div class="skel-zh">${esc(text)}　·　${esc(data.relation)}${data.source === "generate" ? "（库里没有，现场生成）" : ""}</div>
+    <div class="skel-line">${html}</div><div class="slot-info" id="slot-info"></div></div>`;
+  skelEl.hidden = false; $("#edit-wrap").hidden = true; panel.replaceChildren();
+  sk.inputs = [...skelEl.querySelectorAll("input")];
+  sk.inputs.forEach(inp => {
+    inp.addEventListener("focus", () => slotInfo(+inp.dataset.k));
+    inp.addEventListener("input", () => { inp.size = Math.max(10, inp.value.length + 2, inp.placeholder.length * (inp.value ? 0 : 2)); });
+    inp.addEventListener("keydown", skelKey);
+  });
+  sk.inputs[0]?.focus();
+  setStatus(`骨架 ${((performance.now() - t0) / 1000).toFixed(1)} s。往空里填你自己的英语；卡住就按 <kbd>Ctrl</kbd>+<kbd>H</kbd>。`);
+}
+function slotInfo(k) {
+  const s = sk.data.slots[k], lv = sk.help[k];
+  let h = s.form ? `(${k + 1}) 要写成：<b>${esc(s.form)}</b>` : `(${k + 1}) ${esc(s.zh)}`;
+  if (lv >= 1 && sk.filled) h += `　<span class="help2">提示：${esc((sk.filled.collocations[k] || []).join(" · "))}</span>`;
+  if (lv >= 2 && sk.filled) h += `<br><span class="help2">整句参考：${esc(sk.filled.full)}</span>`;
+  $("#slot-info").innerHTML = h;
+}
+async function skelKey(e) {
+  const k = +e.target.dataset.k;
+  if (e.key === "Tab") { e.preventDefault(); const n = sk.inputs.length; sk.inputs[(k + (e.shiftKey ? n - 1 : 1)) % n].focus(); }
+  else if (e.key === "h" && e.ctrlKey) {
+    e.preventDefault();
+    sk.help[k] = Math.min(2, sk.help[k] + 1);
+    if (!sk.filled) { $("#slot-info").innerHTML += "　…"; sk.filled = await sk.fill; }
+    if (sk.filled) slotInfo(k); else $("#slot-info").innerHTML = `<span class="err">提示没取到</span>`;
+  } else if (e.key === "Escape") { closeSkeleton(sk.input); }
+  else if (e.key === "Enter") {
+    e.preventDefault();
+    const empty = sk.inputs.find(i => !i.value.trim());
+    if (empty) { empty.focus(); setStatus("还有空没填。"); return; }
+    let s = sk.data.frame.replace(/___\((\d+)\)___/g, (_, n) => sk.inputs[+n - 1].value.trim());
+    s = s.replace(/\s+([,.;:])/g, "$1").replace(/^\s*\w/, c => c.toUpperCase());
+    sent.skeleton = { input: sk.input, frame_id: sk.data.frame_id, source: sk.data.source, relation: sk.data.relation,
+                      help_levels: sk.help, fills: sk.inputs.map(i => i.value), composed: s, seconds: sk.data.seconds };
+    log({ event: "skeleton", ...sent.skeleton });
+    closeSkeleton(s);
+  }
+}
+function closeSkeleton(text) {
+  skelEl.hidden = true; skelEl.innerHTML = ""; $("#edit-wrap").hidden = false; sk = null;
+  ta.value = text; ta.focus(); ta.dispatchEvent(new Event("input"));
+  if (!CJK.test(text)) setTimeout(checkNow, 0);
+}
+
+/* ---------- questions (starting point A) ---------- */
+async function startQuestions(topic) {
+  sent.start = "A";
+  setStatus("想几个问题…");
+  let r; try { r = await api("/api/questions", { topic }); } catch (e) { setStatus(`<span class="err">${esc(e.message)}</span>`); return; }
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<h3>${esc(topic || "先想想要说什么")}</h3>` + r.questions.map((q, i) => `<div class="q"><div>${esc(q.q)}</div>
+     <div class="opts">${q.options.map(o => `<button data-i="${i}">${esc(o)}</button>`).join("")}</div>
+     <input class="free" data-i="${i}" placeholder="用中文简单答，不想答可以空着"></div>`).join("") +
+    `<button class="primary" id="compose">拼成一句中文，出骨架</button>`;
+  panel.replaceChildren(card);
+  card.querySelectorAll(".opts button").forEach(b => b.onclick = () => { card.querySelector(`input[data-i="${b.dataset.i}"]`).value = b.textContent; });
+  card.querySelector("input")?.focus();
+  const go = async () => {
+    const answers = r.questions.map((q, i) => ({ q: q.q, a: card.querySelector(`input[data-i="${i}"]`).value.trim() }));
+    if (!answers.some(a => a.a)) { setStatus("至少答一个。"); return; }
+    setStatus("拼成一句…");
+    const c = await api("/api/compose", { topic, answers });
+    log({ event: "questions", topic, questions: r.questions, answers, zh: c.zh });
+    panel.replaceChildren(); ta.value = c.zh; autosize(); startSkeleton(c.zh);
+  };
+  card.querySelector("#compose").onclick = go;
+  card.querySelectorAll("input.free").forEach(i => i.onkeydown = e => { if (e.key === "Enter") go(); });
+  setStatus("选一个或自己答，然后点按钮（或回车）。");
+}
+
+/* ---------- keys, document ---------- */
+ta.addEventListener("keydown", e => {
+  const t = ta.value.trim();
+  if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); twoLines(); }
+  else if (e.key === "Enter") { e.preventDefault(); commit(); }
+  else if (e.key === "Tab" && !e.shiftKey) {
+    e.preventDefault();
+    if (!t || /[?？]$/.test(t)) startQuestions(t.replace(/[?？]$/, "").trim());
+    else if (CJK.test(t)) startSkeleton(t);
+  }
+});
+const PARA = "¶";        // paragraph break in the document (Enter on an empty line)
+function commit() {
+  const t = ta.value.trim();
+  if (!t) { if (doc.length && doc[doc.length - 1] !== PARA) { doc.push(PARA); renderDoc(); setStatus("另起一段。"); } return; }
+  commitText(t);
+  ta.value = ""; curFlags = []; flagsFor = ""; autosize(); renderMirror(); panel.replaceChildren(); setStatus("");
+}
+let insertAt = null;     // after re-editing sentence i, further sentences go right after it
+function commitText(t) {
+  // review items: a sentence the user got stuck on becomes an item; any other sentence may count as a review
+  const skHelp = sent.skeleton ? Math.max(0, ...sent.skeleton.help_levels) : 0;
+  const help = Math.max(sent.fix || 0, skHelp);
+  if (help >= 1 && !CJK.test(t)) {
+    const zh = sent.intent_zh || (sent.skeleton && sent.skeleton.input) || "";
+    api("/api/review/add", { zh, final_en: t, original_en: sent.original_en || "", categories: sent.categories || [],
+                             source: sent.skeleton ? "skeleton" : "fix", help }).catch(() => {});
+  } else if (!CJK.test(t)) api("/api/review/observe", { text: t }).catch(() => {});
+  log({ event: "sentence", text: t, start: sent.start, flags: flagsFor === ta.value ? curFlags : null, hints_opened: sent.hints,
+        twolines_used: sent.twolines, fix_levels: sent.fix || 0, skeleton: sent.skeleton, replaced_index: editIndex });
+  if (editIndex !== null) { doc[editIndex] = t; insertAt = editIndex + 1; }
+  else if (insertAt !== null && insertAt < doc.length) { doc.splice(insertAt, 0, t); insertAt++; }
+  else { doc.push(t); insertAt = null; }
+  editIndex = null; sent = newSentState(); renderDoc(); flagSentence(t);
+}
+/* sentences in the document keep their lights; the details open only when the user clicks one */
+let docFlags = {};       // sentence text -> flags (checked in the background when the sentence enters the document)
+async function flagSentence(t) {
+  if (t === PARA || t in docFlags || CJK.test(t)) return;
+  docFlags[t] = [];
+  try { docFlags[t] = (await api("/api/flags", { text: t })).flags; } catch {}
+  renderDoc();
+}
+function sentenceHtml(t) {
+  const marks = [...(docFlags[t] || [])];
+  for (const m of t.matchAll(/\[[^\]]*\]|[一-鿿][一-鿿，。、；：！？“”（）\s\d]*/g)) marks.push({ kind: "zh", start: m.index, end: m.index + m[0].length });
+  marks.sort((a, b) => a.start - b.start);
+  let h = "", p = 0;
+  marks.forEach((f, k) => {
+    if (f.start < p) return;
+    h += esc(t.slice(p, f.start)) + `<span class="${f.kind === "zh" ? "zh" : "f " + f.kind}" data-k="${k}">${esc(t.slice(f.start, f.end))}</span>`;
+    p = f.end;
+  });
+  return { html: h + esc(t.slice(p)), marks };
+}
+function renderDoc() {
+  const d = $("#doc");
+  if (!doc.length) { d.innerHTML = `<span class="empty">写好的句子会排在这里（点一句可以拿回来改）。</span>`; return; }
+  const rendered = doc.map(sentenceHtml);
+  d.innerHTML = doc.map((s, i) => s === PARA ? `<span class="para" data-i="${i}" title="点一下取消分段">¶</span><br>`
+                                               : `<span class="s" data-i="${i}">${rendered[i].html}</span>`).join(" ");
+  d.querySelectorAll(".para").forEach(el => el.onclick = () => { doc.splice(+el.dataset.i, 1); renderDoc(); });
+  d.querySelectorAll(".s").forEach(el => el.onclick = ev => {
+    const i = +el.dataset.i, mk = ev.target.closest(".f");
+    if (mk) {   // a light in the document: show what is wrong, without leaving the sentence being written
+      const f = rendered[i].marks[+mk.dataset.k], t = doc[i];
+      showHint(f, { text: t,
+        apply: nt => { doc[i] = nt; log({ event: "doc_edit", index: i, before: t, after: nt }); renderDoc(); flagSentence(nt); },
+        recheck: () => { delete docFlags[t]; flagSentence(t); } });
+      return;
+    }
+    editIndex = i; ta.value = doc[i]; ta.focus(); ta.dispatchEvent(new Event("input"));
+    setStatus("正在改第 " + (i + 1) + " 句，Enter 放回原处。");
+  });
+  scheduleSave();
+}
+function docText() {      // paragraphs separated by a blank line
+  const paras = [[]];
+  for (const s of doc) { if (s === PARA) paras.push([]); else paras[paras.length - 1].push(s); }
+  return paras.filter(p => p.length).map(p => p.join(" ")).join("\n\n");
+}
+$("#copy").onclick = () => { navigator.clipboard.writeText(docText()); setStatus("已复制全文。"); };
+$("#export").onclick = () => {
+  if (ta.value.trim()) commit();
+  if (!doc.length) { setStatus("文稿还是空的。"); return; }
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<h3>导出成 Markdown</h3><input class="free" placeholder="标题（可以空着），回车导出"> <div class="row"><button class="primary">导出</button></div>`;
+  panel.replaceChildren(card);
+  const inp = card.querySelector("input"); inp.value = titleEl.value.trim(); inp.focus();
+  const go = () => { panel.replaceChildren(); exportMd(inp.value.trim()); };
+  card.querySelector("button").onclick = go;
+  inp.onkeydown = e => { if (e.key === "Enter") go(); else if (e.key === "Escape") { panel.replaceChildren(); ta.focus(); } };
+};
+async function exportMd(title) {
+  const md = (title ? `# ${title}\n\n` : "") + docText() + "\n";
+  const left = doc.filter(s => CJK.test(s)).length;
+  try {
+    const r = await api("/api/export", { title, markdown: md });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+    a.download = r.path.split(/[\\/]/).pop(); a.click();
+    setStatus(`已导出：${esc(r.path)}` + (left ? `（注意：还有 ${left} 句带中文）` : ""));
+  } catch (e) { setStatus(`<span class="err">导出失败：${esc(e.message)}</span>`); }
+}
+/* ---------- warm-up review (FSRS) ---------- */
+async function startWarmup() {
+  let r; try { r = await api("/api/review/due", {}); } catch { return; }
+  if (!r.items.length) return;
+  const items = r.items; let k = 0;
+  const box = $("#warm");
+  const next = () => { k++; if (k < items.length) showItem(); else { box.innerHTML = ""; ta.focus(); } };
+  const showItem = () => {
+    const it = items[k]; let help = 0, last = null;
+    box.innerHTML = `<div class="card"><h3>热身复习 ${k + 1}/${items.length}${it.variant ? "（新句子）" : ""}　·　<a href="#" data-a="skip">跳过这题</a>　<a href="#" data-a="stop">今天不做了</a></h3>
+      <div class="zhq">${esc(it.zh)}</div><input class="ans" placeholder="用英语写出来，回车检查"><div class="out"></div></div>`;
+    const inp = box.querySelector("input"), out = box.querySelector(".out");
+    inp.focus();
+    const finish = async (rating, msg) => {
+      inp.disabled = true;
+      const rr = await api("/api/review/rate", { id: it.id, rating, text: inp.value, variant_zh: it.variant ? it.zh : null, help });
+      const old = it.variant ? "" : (await api("/api/review/old", { id: it.id })).final_en;
+      out.innerHTML += `<div class="row">${msg}</div>` + (old ? `<div class="row"><span class="label">你当时写的：</span>${esc(old)}</div>` : "") +
+        `<div class="row"><span class="label">下次大约 ${esc(rr.due.slice(0, 10))}${rr.status === "graduated" ? "（已经记牢，不再主动复习）" : ""}</span> <button data-a="next">下一题</button></div>`;
+      out.querySelector('[data-a="next"]').onclick = next; out.querySelector('[data-a="next"]').focus();
+    };
+    inp.onkeydown = async e => {
+      if (e.key !== "Enter" || !inp.value.trim()) return;
+      out.innerHTML = `<span class="label">检查中…</span>`;
+      last = await api("/api/review/check", { text: inp.value.trim(), zh: it.zh });
+      if (last.ok) { out.innerHTML = ""; finish(help ? "hard" : (it.variant ? "easy" : "good"), help ? "改对了。" : "写对了，没要帮助。"); return; }
+      help = 1;
+      const probs = [...last.spell.map(f => `<div class="row"><span class="tag">拼写</span>“<b>${esc(f.word)}</b>”</div>`),
+                     ...last.issues.map(i => `<div class="row"><span class="tag">${esc(i.category || "其他")}</span>“<b>${esc(i.span)}</b>”　${esc(i.why_zh)}</div>`)];
+      out.innerHTML = probs.join("") + `<div class="row"><span class="label">在上面改，再按回车。</span> <button data-a="ref">看参考说法</button></div>`;
+      out.querySelector('[data-a="ref"]').onclick = () => {
+        help = 2; out.innerHTML = `<div class="row"><span class="label">参考说法：</span>${diffHtml(inp.value.trim(), last.minimal_en)}</div>`;
+        finish("again", "这题算没写对，会早点再出现。");
+      };
+    };
+    box.querySelector('[data-a="skip"]').onclick = e => { e.preventDefault(); log({ event: "review_skip", id: it.id }); next(); };
+    box.querySelector('[data-a="stop"]').onclick = e => { e.preventDefault(); log({ event: "review_stop", id: it.id }); box.innerHTML = ""; ta.focus(); };
+  };
+  showItem();
+}
+startWarmup();
+/* ---------- articles: several documents, saved on the server (logs/docs/) ---------- */
+let curId = null, saveTimer = null, loadingDoc = false, lastSaved = "";
+const snapshot = () => JSON.stringify([titleEl.value.trim(), doc]);
+const titleEl = $("#title");
+function scheduleSave() { if (loadingDoc) return; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 600); }
+async function saveNow() {
+  clearTimeout(saveTimer);
+  if (!curId && !doc.length && !titleEl.value.trim()) return;      // an untouched new article is not saved
+  if (snapshot() === lastSaved) return;                            // nothing changed (e.g. only the lights were redrawn)
+  try {
+    const r = await api("/api/docs/save", { id: curId, title: titleEl.value.trim(), sentences: doc });
+    curId = r.id; localStorage.setItem("l2cur", curId); lastSaved = snapshot();
+  } catch (e) { setStatus(`<span class="err">保存失败：${esc(e.message)}</span>`); }
+}
+titleEl.addEventListener("input", scheduleSave);
+titleEl.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ta.focus(); } });
+function showDoc(d) {
+  curId = d ? d.id : null; doc = d ? d.sentences : []; titleEl.value = d ? (d.title || "") : "";
+  editIndex = null; insertAt = null; sent = newSentState();
+  ta.value = ""; curFlags = []; flagsFor = ""; autosize(); renderMirror(); panel.replaceChildren();
+  if (curId) localStorage.setItem("l2cur", curId); else localStorage.removeItem("l2cur");
+  lastSaved = snapshot(); loadingDoc = true; renderDoc(); loadingDoc = false; doc.forEach(flagSentence);
+}
+async function newDoc() {
+  if (ta.value.trim()) commit();
+  await saveNow();
+  showDoc(null); setStatus("新文章。写完的文章在“文章”里。"); titleEl.focus();
+  log({ event: "doc_new" });
+}
+async function openDoc(id) {
+  if (ta.value.trim()) commit();
+  await saveNow();
+  showDoc(await api("/api/docs/get", { id })); setStatus(""); ta.focus();
+}
+async function listDocs() {
+  await saveNow();
+  const r = await api("/api/docs/list", {});
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<h3>文章（${r.docs.length}）</h3>` + (r.docs.length ? r.docs.map(d => `<div class="docrow ${d.id === curId ? "cur" : ""}" data-id="${d.id}">
+      <span class="t">${esc(d.title || d.preview || "（空）")}</span><span class="m">${d.n} 句 · ${esc(d.updated.slice(0, 16).replace("T", " "))}</span>
+      <button data-a="del">删除</button></div>`).join("") : `<span class="label">还没有文章。</span>`) +
+    `<div class="row"><span class="label">删除的文章放在 logs/docs/trash 里，可以找回。</span></div>`;
+  panel.replaceChildren(card);
+  card.querySelectorAll(".docrow").forEach(row => {
+    row.querySelector(".t").onclick = () => openDoc(row.dataset.id);
+    const del = row.querySelector('[data-a="del"]');
+    del.onclick = async () => {
+      if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "确定删除？"; return; }
+      await api("/api/docs/delete", { id: row.dataset.id });
+      if (row.dataset.id === curId) showDoc(null);
+      listDocs();
+    };
+  });
+}
+$("#new").onclick = newDoc;
+$("#list").onclick = listDocs;
+async function boot() {
+  try {
+    const h = await api("/api/health", {});
+    let b = "";
+    if (!h.llm.ok) b += h.backend === "ollama"
+      ? `<span class="err">没连上 Ollama：两行对照、骨架、复习都要用它。请先打开 Ollama（或在终端运行 <code>ollama serve</code>），再刷新本页。亮灯不受影响。</span>`
+      : `<span class="err">没连上外置模型 API（${esc(h.host)}，${esc(h.llm.detail)}）：两行对照、骨架、复习都要用它，请检查 config.json。亮灯不受影响。</span>`;
+    if (!h.local) b += `<span class="note">两行对照、骨架、“哪里要改”和复习用的是外置模型 ${esc(h.model)}：这些句子会发给 ${esc(h.host)}。亮灯只在本机。</span>`;
+    $("#banner").innerHTML = b;
+  } catch {}
+  let docs = (await api("/api/docs/list", {})).docs;
+  const legacy = JSON.parse(localStorage.getItem("l2doc") || "[]");   // the single document of earlier versions
+  if (legacy.length) {
+    const d = await api("/api/docs/save", { title: "", sentences: legacy });
+    localStorage.removeItem("l2doc"); localStorage.setItem("l2cur", d.id);
+    docs = (await api("/api/docs/list", {})).docs;
+  }
+  const want = localStorage.getItem("l2cur");
+  const pick = docs.find(d => d.id === want) || docs[0];
+  showDoc(pick ? await api("/api/docs/get", { id: pick.id }) : null);
+  autosize(); ta.focus();
+}
+boot();
+</script>
+</body>
+</html>

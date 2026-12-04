@@ -1,0 +1,13 @@
+# personal data: what you wrote, your review deck, usage log, exported articles
+logs/
+exports/
+
+# your model settings (may hold an API key)
+config.json
+
+# environment and local tool settings
+.venv/
+.claude/
+__pycache__/
+*.pyc
+
