@@ -30,6 +30,7 @@ Whatever state you start from, there is a way forward:
 | **You want to know how a reader will understand it** | Press `Ctrl+Enter` for the **two-line check**: one line is what a native speaker would read, taken literally; the other is what you probably meant. Where the two differ is what to fix |
 | **You know it in Chinese but not in English** | Type Chinese and press `Tab` to get an English sentence frame, such as `Although ___, ___.`, and fill in the blanks yourself. Stuck? Ask for help step by step: first common collocations for this blank, then the whole sentence |
 | **You don't know what to write** | Type a topic with a question mark and press `Tab`. The tool asks two or three small questions; your answers become one Chinese sentence, and you continue as in the row above |
+| **You are writing in another program** (Word, mail, a web page, ...) | Copy a sentence (`Ctrl+C`): a small floating window shows the lights, replacement hints and the two-line check. Or select it and press `Ctrl+Alt+H` without copying. It never changes your text; you fix it where it is |
 
 Also:
 - **"What should I change?"**: after the two-line check, the tool first marks where to change and explains in Chinese what kind of problem it is. Only if you still can't fix it does it show a minimally corrected sentence, which you have to apply yourself; there is no one-click replace.
@@ -61,7 +62,11 @@ Before first use, double-click **`安装.bat`** (install). It can be run again a
 
 Double-click **`启动.bat`** (start). It starts Ollama if needed, starts the server in a minimized window and opens the browser when ready. The first model load takes about half a minute.
 
-Close the window named `inkling-write` to stop it. To start it by hand instead, run the command below and open http://127.0.0.1:8765:
+It also starts the floating window in the background (hidden until needed): copy an English sentence in any program and it pops up, while the cursor stays where you were typing; or select text and press `Ctrl+Alt+H`. `Esc` closes it.
+
+It only takes what looks like English sentences: Chinese, links, code and single words are ignored, and what password managers copy is never read. To copy other people's text undisturbed, untick "复制即检查" (check on copy) at the top of the window; then only the hotkey works. After a copy, the two-line check starts by itself only with a local model; with an external API you click for it, so not every sentence you copy is sent out.
+
+Close the window named `inkling-write` to stop it; the floating window quits about half a minute later. To close only the floating window, click "退出浮窗" (quit) in it. To start it by hand instead, run the command below and open http://127.0.0.1:8765:
 
 ```powershell
 .venv\Scripts\python.exe app\server.py
@@ -74,6 +79,8 @@ Close the window named `inkling-write` to stop it. To start it by hand instead, 
 | `Tab` | Turn Chinese into a frame; inside a frame, jump to the next blank |
 | `Ctrl+H` | Inside a frame: hint for this blank; press again for the whole sentence |
 | `Esc` | Back from the frame to the Chinese |
+| `Ctrl+C` | In any program: copy an English sentence to check it in the floating window (can be switched off there) |
+| `Ctrl+Alt+H` | In any program: check the selected English without copying |
 
 <details>
 <summary><b>Language model settings: local Ollama or an external API</b></summary>
@@ -129,6 +136,7 @@ Both are small local models, about 10 ms per sentence.
 > - A sentence that reads smoothly but uses the wrong technical word (for example *pressure* for *stress*) gets no light; only the two-line check can catch it.
 > - The two-line check calls about 45% of correct sentences "not idiomatic", so that label is treated as a weak signal and never raised on its own.
 > - Technical terms missing from the dictionary are flagged as misspellings; click "这是对的，以后别标" (this is right, don't flag it again).
+> - With the hotkey, the floating window reads the selection by sending `Ctrl+C` and then puts the clipboard back as it was. Programs that don't copy on `Ctrl+C` give it nothing; in a terminal `Ctrl+C` interrupts, so don't press the hotkey there. If the hotkey is taken, set another in `config.json`: `"popup": {"hotkey": "ctrl+alt+j"}`.
 
 ## License
 
@@ -149,9 +157,9 @@ All of these are in `.gitignore` and never committed:
 | Your articles | `logs/docs/` (deleted ones in `logs/docs/trash/`) |
 | Review deck | `logs/review.json` |
 | Usage log | `logs/usage.jsonl` |
-| Server output | `logs/server.log` |
+| Server output | `logs/server.log`, `logs/popup.log` |
 | Exported articles | `exports/` |
-| Your settings | `config.json` |
+| Your settings | `config.json`, `logs/popup.json` (whether check on copy is on) |
 
 </details>
 
@@ -167,6 +175,8 @@ All of these are in `.gitignore` and never committed:
 - `app/`: the program
   - `server.py`: backend
   - `static/index.html`: the page
+  - `popup.py`, `static/popup.html`: the hotkey floating window
+  - `static/common.js`: small functions both pages use
   - `spell.py`: spelling check
   - `hints.py`: replacement hints (masked language model)
   - `llm.py`: language model calls (Ollama / OpenAI-compatible API)

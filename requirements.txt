@@ -4,3 +4,4 @@ transformers==5.25.1
 pyspellchecker==0.9.1
 wordfreq==3.1.1
 fsrs==6.3.4
+pywebview==6.2.1   # floating window of app/popup.py (Windows: Edge WebView2)

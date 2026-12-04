@@ -1,7 +1,8 @@
 @echo off
 chcp 65001 >nul
 rem Inkling · 点拨：双击启动。检查 Ollama（用外置 API 时跳过）-> 启动本机服务（最小化窗口）-> 打开浏览器。
-rem 关闭名为 "inkling-write" 的窗口即停止服务。
+rem 同时启动浮窗（app\popup.py，平时看不见：在任何程序里复制英语句子，或选中后按 Ctrl+Alt+H）。
+rem 关闭名为 "inkling-write" 的窗口即停止服务，浮窗约半分钟后跟着退出。
 cd /d "%~dp0"
 
 if not exist .venv\Scripts\python.exe (
@@ -40,5 +41,7 @@ pause
 exit /b 1
 
 :open
+rem 已经在运行的话，popup.py 自己会退出
+start "" .venv\Scripts\pythonw.exe app\popup.py
 start "" http://127.0.0.1:8765/
 exit /b 0

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Inkling · 点拨</title>
+<!-- The floating window of app/popup.py: shows lights, hints and the two-line check for text copied or selected in another program.
+     Nothing here writes back into that program: the learner makes the fix there. -->
+<style>
+  :root { --ink:#1f2328; --mute:#6e7781; --line:#d0d7de; --bg:#fafaf7; --spell:#d1242f; --ged:#bf8700; --ok:#1a7f37; --accent:#0969da; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body { font: 15px/1.6 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; color:var(--ink); background:var(--bg); padding: 10px 14px 12px; }
+  #top { display:flex; justify-content:space-between; align-items:baseline; font-size: 12px; color: var(--mute); margin-bottom: 6px; }
+  kbd { font: 11px ui-monospace, monospace; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; background:#fff; color:var(--ink); }
+  .blk { background:#fff; border:1px solid var(--line); border-radius:8px; padding: 8px 12px; margin-bottom: 8px; }
+  .sent { font: 17px/1.7 Georgia, "Times New Roman", "Microsoft YaHei", serif; }
+  .f { border-bottom: 2px solid; cursor: pointer; }
+  .f.spell { border-color: var(--spell); }
+  .f.ged { border-color: var(--ged); border-bottom-style: dashed; }
+  .f.fix { border-color: var(--accent); border-bottom-style: dotted; border-bottom-width: 3px; cursor: default; }
+  .f.on { background: #fff8c5; }
+  .meta { font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .sub { border-top: 1px solid #eef1f4; margin-top: 8px; padding-top: 6px; }
+  .sub:empty { display:none; }
+  .row { margin: 3px 0; }
+  .label { color: var(--mute); font-size: 13px; margin-right: 6px; }
+  .lit { font-size: 15px; }
+  .cand { display:inline-block; font: 15px Georgia, "Times New Roman", serif; background:#f6f8fa; border:1px solid var(--line); border-radius:6px; padding: 0 8px; margin: 2px 6px 2px 0; }
+  .tag { display:inline-block; font-size: 12px; padding: 0 6px; margin-right: 6px; border-radius: 8px; background:#eef1f4; color:#57606a; }
+  .warn { display:inline-block; font-size: 12px; padding: 0 8px; border-radius: 10px; background:#fff1e5; color:#953800; margin-left: 6px; }
+  .okay { display:inline-block; font-size: 12px; padding: 0 8px; border-radius: 10px; background:#dafbe1; color:#1a7f37; margin-left: 6px; }
+  b.new { color: var(--ok); }
+  button { font: inherit; font-size: 13px; border:1px solid var(--line); background:#f6f8fa; border-radius:6px; padding: 1px 9px; cursor:pointer; }
+  button:hover { background:#eef1f4; }
+  input.free { font: inherit; font-size: 14px; width: 100%; padding: 3px 8px; border:1px solid var(--line); border-radius:6px; margin-top: 4px; }
+  .msg { color: var(--mute); font-size: 14px; padding: 6px 2px; }
+  .err { color: var(--spell); font-size: 13px; }
+  #foot { font-size: 12px; color: var(--mute); margin-top: 4px; display:flex; justify-content:space-between; gap: 10px; }
+  #foot a { color: var(--mute); cursor: pointer; text-decoration: underline; white-space: nowrap; }
+  #top label { cursor: pointer; user-select: none; }
+  #top input { vertical-align: -2px; margin: 0 4px 0 0; }
+</style>
+</head>
+<body>
+<div id="top"><label title="在任何程序里复制英语句子，这里自动显示亮灯。关掉后只有快捷键管用。"><input type="checkbox" id="watch">复制即检查</label><span><kbd>Esc</kbd> 关闭</span></div>
+<div id="banner"></div>
+<div id="list"><div class="msg">在任何程序里复制一句英语，或者选中后按快捷键，这里就会显示亮灯和两行对照。</div></div>
+<div id="foot"><span>在原来的地方自己改，改完再复制一次检验。</span><a id="quit" title="关掉快捷键和这个浮窗；重新双击 启动.bat 会再打开">退出浮窗</a></div>
+<script src="/common.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const CJK = /[一-鿿]/;
+const MAX_SENTS = 10;
+const ABBR = /\b(e\.g|i\.e|etc|Fig|Eq|Tab|vs|approx|Dr|Mr|Mrs|Ms|No|ca)\.$/i;
+let gen = 0, hotkey = "快捷键", local = false;
+const plog = ev => log({ ...ev, source: "popup" });
+const host = () => window.pywebview && window.pywebview.api;   // absent when the page is opened in a normal browser
+
+function splitSentences(t) {
+  t = t.replace(/\s+/g, " ").trim();
+  const out = [], re = /([.!?]["'’)]?)\s+(?=["'(\[]?[A-Z一-鿿])/g;
+  let from = 0, m;
+  while ((m = re.exec(t))) {
+    const piece = t.slice(from, m.index + m[1].length);
+    if (ABBR.test(piece) || /\b[A-Z]\.$/.test(piece)) continue;   // "e.g." or an initial is not a sentence end
+    out.push(piece); from = re.lastIndex;
+  }
+  if (from < t.length) out.push(t.slice(from));
+  return out.filter(s => s.trim());
+}
+
+function sentHtml(b) {
+  const marks = [...b.flags, ...b.marks].sort((x, y) => x.start - y.start).filter((f, i, a) => i === 0 || f.start >= a[i - 1].end);
+  let h = "", p = 0;
+  marks.forEach(f => { h += esc(b.text.slice(p, f.start)) + `<span class="f ${f.kind}" data-s="${f.start}">${esc(b.text.slice(f.start, f.end))}</span>`; p = f.end; });
+  return h + esc(b.text.slice(p));
+}
+function render(b) {
+  b.sentEl.innerHTML = sentHtml(b);
+  b.sentEl.querySelectorAll(".f:not(.fix)").forEach(el => el.onclick = () => {
+    const f = b.flags.find(f => f.start === +el.dataset.s); if (f) showHint(b, f, el);
+  });
+}
+
+async function flagBlock(b) {
+  try {
+    b.flags = (await api("/api/flags", { text: b.text })).flags;
+    render(b);
+    b.metaEl.textContent = b.flags.length ? `${b.flags.length} 处值得看一眼（点下划线看提示）。` : "没有亮灯。";
+  } catch (e) { b.metaEl.innerHTML = `<span class="err">亮灯失败：${esc(e.message)}</span>`; }
+}
+
+async function showHint(b, f, el) {
+  b.sentEl.querySelectorAll(".f.on").forEach(x => x.classList.remove("on")); el.classList.add("on");
+  b.hintEl.innerHTML = `<div class="row"><span class="label">${f.kind === "spell" ? "拼写" : "这个词可能有问题（不一定错）"}：</span><b>${esc(f.word)}</b></div><div class="row cands">…</div>`;
+  let list = f.kind === "spell" ? f.suggestions : null;
+  if (!list) { try { list = (await api("/api/hint", { text: b.text, start: f.start, end: f.end })).candidates; } catch { list = []; } }
+  // candidates are plain text, not buttons: the fix is made by hand in the original program
+  b.hintEl.querySelector(".cands").innerHTML = (list.length
+      ? `<span class="label">可以考虑：</span>` + list.map(c => `<span class="cand">${esc(c)}</span>`).join("")
+      : `<span class="label">没有现成的替换提示。可能要换说法，或者删掉，或者它本来就是对的。看看下面的两行对照。</span>`) +
+    `<div class="row"><button data-act="ok">这是对的，以后别标</button></div>`;
+  b.hintEl.querySelector('[data-act="ok"]').onclick = async () => {
+    await api("/api/exempt", { word: f.word }); plog({ event: "exempt", word: f.word, kind: f.kind });
+    b.hintEl.innerHTML = ""; flagBlock(b);
+  };
+  plog({ event: "hint_open", word: f.word, kind: f.kind, category: f.category, text: b.text, candidates: list });
+}
+
+async function twoLines(b) {
+  const text = b.text;
+  b.tlEl.innerHTML = `<div class="row"><span class="label">母语者会读成</span><span class="lit">…</span></div>
+    <div class="row"><span class="label">你大概想说</span><span class="int"></span><span class="cat"></span></div>
+    <div class="row act" hidden><button data-v="right">猜对了</button> <button data-v="wrong">猜错了</button></div>`;
+  const litEl = b.tlEl.querySelector(".lit"), intEl = b.tlEl.querySelector(".int");
+  const t0 = performance.now(); let first = null, buf = "";
+  try {
+    const r = await fetch("/api/twolines", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      if (b.gen !== gen) { rd.cancel(); return; }   // a newer selection replaced this one
+      buf += dec.decode(value, { stream: true });
+      const lit = partial(buf, "literal_zh");
+      if (lit && first === null) first = performance.now() - t0;
+      litEl.textContent = lit || "…"; intEl.textContent = partial(buf, "intent_zh");
+    }
+  } catch (e) { litEl.innerHTML = `<span class="err">失败：${esc(e.message)}</span>`; return; }
+  let out = {}; try { out = JSON.parse(buf); } catch {}
+  const cat = b.tlEl.querySelector(".cat");
+  if (out.category === "会误解" || out.category === "看不懂") cat.innerHTML = `<span class="warn">${out.category}</span>`;
+  if (out.category === "没问题") cat.innerHTML = `<span class="okay">读者能看懂，没问题</span>`;   // "不地道" stays hidden, as on the main page
+  const rec = { event: "twolines", text, out, first_ms: Math.round(first), total_ms: Math.round(performance.now() - t0) };
+
+  // graded help, same as the main page: 1 = where and why, 2 = minimal reference edit
+  const askFix = intent => api("/api/fix", { text, literal: out.literal_zh || "", intent }).catch(e => ({ error: e.message }));
+  let fixP = askFix(out.intent_zh || "");
+  const fixRow = document.createElement("div"); fixRow.className = "row"; b.tlEl.appendChild(fixRow);
+  let fixOut;
+  const resetFix = () => {
+    fixRow.innerHTML = `<button data-f="1">哪里要改？</button> <span class="fix-out"></span>`;
+    fixOut = fixRow.querySelector(".fix-out"); fixRow.querySelector("button").onclick = onFix;
+  };
+  const onFix = async ev => {
+    const btn = ev.target, lvl = +btn.dataset.f, r = await fixP;
+    if (r.error) { fixOut.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+    plog({ event: "fix_help", level: lvl, text, issues: r.issues, minimal_en: lvl === 2 ? r.minimal_en : undefined });
+    if (lvl === 1) {
+      fixOut.innerHTML = r.issues.length
+        ? r.issues.map(it => `<div class="row"><span class="tag">${esc(it.category || "其他")}</span>“<b>${esc(text.slice(it.start, it.end))}</b>”　${esc(it.why_zh)}</div>`).join("")
+        : `<span class="label">没找到需要改的地方。</span>`;
+      if (r.issues.length) { btn.textContent = "还是不会改，看参考说法"; btn.dataset.f = "2"; } else btn.remove();
+      b.marks = r.issues.map(it => ({ kind: "fix", start: it.start, end: it.end })); render(b);
+    } else {
+      fixOut.innerHTML += `<div class="row"><span class="label">参考说法（只改了必要的地方）：</span>${diffHtml(text, r.minimal_en)}</div>`;
+      btn.remove();
+    }
+  };
+  resetFix();
+  const act = b.tlEl.querySelector(".act"); act.hidden = false;
+  act.querySelector('[data-v="right"]').onclick = () => { plog({ ...rec, verdict: "right" }); act.innerHTML = `<span class="label">记下了。</span>`; };
+  act.querySelector('[data-v="wrong"]').onclick = () => {
+    act.innerHTML = `<input class="free" placeholder="用中文说一句你真正想说的（回车）">`;
+    const inp = act.querySelector("input"); inp.focus();
+    inp.onkeydown = e => {
+      if (e.key !== "Enter") return;
+      e.stopPropagation();
+      plog({ ...rec, verdict: "wrong", true_intent_zh: inp.value });
+      if (inp.value.trim()) {
+        fixP = askFix(inp.value.trim());              // "where to change" follows the real intent
+        if (b.marks.length) { b.marks = []; render(b); }
+        resetFix();
+      }
+      act.innerHTML = `<span class="label">记下了。</span>`;
+    };
+  };
+  plog(rec);
+}
+
+// called by app/popup.py with the selected text
+async function check(raw, info) {
+  info = info || {};
+  if (info.hotkey) hotkey = info.hotkey;
+  const g = ++gen, list = $("#list");
+  list.replaceChildren();
+  window.scrollTo(0, 0);
+  if (!raw || !raw.trim()) {
+    list.innerHTML = `<div class="msg">没读到选中的文字。先在别的程序里选中一句英语，再按 <kbd>${esc(hotkey)}</kbd>。<br>有的程序不支持 Ctrl+C 复制，这时可以先手动复制，再按快捷键。</div>`;
+    return;
+  }
+  const all = splitSentences(raw), sents = all.slice(0, MAX_SENTS);
+  if (all.length > MAX_SENTS) list.insertAdjacentHTML("beforeend", `<div class="msg">选中了 ${all.length} 句，只看前 ${MAX_SENTS} 句。</div>`);
+  const blocks = sents.map(text => {
+    const el = document.createElement("div"); el.className = "blk";
+    el.innerHTML = `<div class="sent"></div><div class="meta"></div><div class="sub hint"></div><div class="sub tl"></div>`;
+    list.appendChild(el);
+    const b = { text, gen: g, flags: [], marks: [], sentEl: el.querySelector(".sent"), metaEl: el.querySelector(".meta"),
+                hintEl: el.querySelector(".hint"), tlEl: el.querySelector(".tl") };
+    render(b);
+    if (CJK.test(text)) { b.metaEl.textContent = "这句有中文，浮窗不出骨架。到主页面打中文按 Tab。"; return null; }
+    flagBlock(b);
+    return b;
+  }).filter(Boolean);
+  plog({ event: "popup_check", trigger: info.trigger, sentences: sents.length, chars: raw.length });
+  // one sentence: the two-line check starts at once after the hotkey (an explicit request), and after a copy only when the
+  // model is local: copied text is often not the learner's own, and should not go to an external API unasked
+  if (blocks.length === 1 && (info.trigger !== "copy" || local)) twoLines(blocks[0]);
+  else blocks.forEach(b => { b.tlEl.innerHTML = `<button>两行对照</button>`; b.tlEl.querySelector("button").onclick = () => twoLines(b); });
+}
+
+document.addEventListener("keydown", e => { if (e.key === "Escape" && host()) host().hide(); });
+$("#quit").onclick = () => host() && host().quit();
+async function initWatch() {
+  const w = $("#watch");
+  w.checked = (await host().get_state()).watch;
+  w.onchange = () => host().set_watch(w.checked);
+}
+if (host()) initWatch(); else window.addEventListener("pywebviewready", initWatch);
+// let the window follow the content height
+new ResizeObserver(() => host() && host().fit(Math.ceil(document.body.getBoundingClientRect().height))).observe(document.body);   // body, not the page: that never gets smaller than the window
+
+(async () => {
+  try {
+    const h = await api("/api/health", {});
+    local = !!h.local;
+    let b = "";
+    if (!h.llm.ok) b += `<div class="err">没连上语言模型：两行对照用不了，亮灯不受影响。</div>`;
+    if (!h.local) b += `<div class="meta">两行对照和“哪里要改”用外置模型 ${esc(h.model)}：句子会发给 ${esc(h.host)}。亮灯只在本机。</div>`;
+    $("#banner").innerHTML = b;
+  } catch {}
+})();
+</script>
+</body>
+</html>

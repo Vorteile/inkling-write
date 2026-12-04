@@ -1,9 +1,12 @@
 {
-  "_说明": "复制成 config.json 再改。默认（不建 config.json）用本机 Ollama 的 qwen3.5:4b，句子不出本机。下面的 examples 只是参考，程序只读 llm 这一项。",
+  "_说明": "复制成 config.json 再改。默认（不建 config.json）用本机 Ollama 的 qwen3.5:4b，句子不出本机。下面的 examples 只是参考，程序只读 llm 和 popup 两项。",
   "llm": {
     "backend": "ollama",
     "base_url": "http://127.0.0.1:11434",
     "model": "qwen3.5:4b"
+  },
+  "popup": {
+    "hotkey": "ctrl+alt+h"
   },
   "examples": {
     "外置 API（OpenAI 兼容接口，DeepSeek / 阿里云百炼 / OpenRouter / OpenAI 等都行）": {
